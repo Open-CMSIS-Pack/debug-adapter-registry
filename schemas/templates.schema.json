@@ -46,6 +46,7 @@
         "workspaceFolder":     { "type": "string" },
         "debugClockSpeed":     { "type": "string" },
         "debugPortMode":       { "type": "string" },
+        "preConnectCommands":  { "type": "array", "items": { "type": "string" } },
         "initCommands":        { "type": "array", "items": { "type": "string" } },
         "customResetCommands": { "type": "array", "items": { "type": "string" } },
         "cmsis": {
