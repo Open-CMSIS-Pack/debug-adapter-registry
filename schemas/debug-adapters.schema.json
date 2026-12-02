@@ -40,16 +40,13 @@
         },
         "template": {
           "type": "string",
-          "description": "Used only by the VS Code CMSIS Solution extension for configuration."
+          "description": "Template file required for the VS Code CMSIS Solution extension to load this adapter."
         },
         "defaults": {
           "$ref": "#/definitions/DebugAdaptersDefaultsType"
         },
         "user-interface": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/UserInterfaceType"
-          }
+          "$ref": "#/definitions/SectionListType"
         }
       },
       "additionalProperties": false,
@@ -109,64 +106,159 @@
       },
       "additionalProperties": true
     },
+    "ExpressionType": {
+      "type": "string",
+      "pattern": "^\\$\\{\\{(?!\\s*\\}\\}$)(?:(?!\\$\\{\\{)[\\s\\S])+\\}\\}$",
+      "description": "Complete JavaScript template expression. Its result must have the type required by the property."
+    },
+    "SectionListType": {
+      "anyOf": [
+        { "type": "array", "items": { "$ref": "#/definitions/UserInterfaceType" } },
+        { "$ref": "#/definitions/ExpressionType" }
+      ]
+    },
     "UserInterfaceType": {
       "description": "User interface configuration.",
       "type": "object",
       "properties": {
         "section": {
-          "type": "string",
-          "description": "Section name for the user interface."
+          "type": [ "string", "null" ],
+          "description": "Section label, supporting ${{ expression }} expansion. Omitted, null, or empty labels hide the heading."
         },
         "description": {
           "type": "string",
-          "description": "Description of the section."
+          "description": "Description of the section, supporting ${{ expression }} expansion."
+        },
+        "condition": {
+          "anyOf": [ { "type": "boolean" }, { "$ref": "#/definitions/ExpressionType" } ],
+          "default": true,
+          "description": "Boolean or complete ${{ expression }} controlling availability. Only boolean true makes the section available. Expressions can read config, device, and processors."
+        },
+        "condition-message": {
+          "type": "string",
+          "description": "Warning shown when a configured section's condition is false. Supports ${{ expression }} expansion."
         },
         "yml-node": {
-          "type": "string",
-          "description": "YAML node in the cbuild-run.yml file."
-        },
-        "type": {
-          "enum": [
-            "number",
-            "enum",
-            "string",
-            "file"
-          ],
-          "description": "Type of the user interface element."
-        },
-        "path-type": {
-          "enum": [
-            "absolute",
-            "relative"
-          ],
-          "description": "Type of the path (for file type)."
+          "$ref": "#/definitions/SectionYamlNodeType"
         },
         "select": {
-          "enum": [
-            "on",
-            "off"
+          "oneOf": [
+            { "type": "boolean" },
+            { "enum": [ "on", "off" ] },
+            { "$ref": "#/definitions/ExpressionType" }
           ],
-          "description": "Whether to show or hide this section in the user interface."
+          "description": "If present, the section can be enabled or disabled, applying to all options. Accepts legacy on/off strings."
+        },
+        "collapsible": {
+          "anyOf": [ { "type": "boolean" }, { "$ref": "#/definitions/ExpressionType" } ],
+          "default": true,
+          "description": "Allow content sections to collapse. Unlabeled sections stay expanded."
         },
         "options": {
           "$ref": "#/definitions/SectionOptionsType"
         },
+        "subsections": {
+          "$ref": "#/definitions/SectionListType",
+          "description": "Nested sections using the same declaration format, including expression expansion."
+        },
+        "subsections-layout": {
+          "anyOf": [ { "enum": [ "content", "navigation" ] }, { "$ref": "#/definitions/ExpressionType" } ],
+          "default": "content",
+          "description": "Display subsections as content or nested navigation entries."
+        },
+        "usage": {
+          "anyOf": [ { "enum": [ "addable", "added", "fixed" ] }, { "$ref": "#/definitions/ExpressionType" } ],
+          "default": "fixed",
+          "description": "Subsection that can be added (addable), is already configured (added), or is static (fixed)."
+        },
         "pname-options": {
-          "type": "null",
-          "description": "Allows each option to be configured independently for every CPU core."
+          "anyOf": [ { "type": "null" }, { "$ref": "#/definitions/ExpressionType" } ],
+          "deprecated": true,
+          "description": "Deprecated: repeat options per processor using subsections with yml-node.value: '${{ processors.name }}' instead."
         }
       },
-      "additionalProperties": false,
-      "required": [
-        "section",
-        "options",
-        "description"
+      "additionalProperties": false
+    },
+    "SectionYamlNodeType": {
+      "description": "Group node under debugger in csolution.yml, as a name or a mapping. String names, mapping names, and marker values support ${{ expression }} expansion using config, device, and processors.",
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Group node name or marker name identifying a sequence entry."
+            },
+            "kind": {
+              "anyOf": [ { "enum": [ "map", "sequence" ] }, { "$ref": "#/definitions/ExpressionType" } ],
+              "default": "map",
+              "description": "Container kind for the section's options and subsections."
+            },
+            "value": {
+              "type": [ "string", "number", "boolean", "null", "array" ],
+              "items": {
+                "type": [ "string", "number", "boolean", "null" ]
+              },
+              "description": "Entry marker value. An array repeats this entire section for each unique value. Null markers are retained by default. Only arrays in this field create multiple sections."
+            },
+            "optional": {
+              "anyOf": [ { "type": "boolean" }, { "$ref": "#/definitions/ExpressionType" } ],
+              "default": false,
+              "description": "Omit the marker when its value is null or empty."
+            },
+            "select": {
+              "type": "object",
+              "description": "Bind the section's enabled state to a stored option instead of node presence.",
+              "properties": {
+                "node": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Option name holding the enabled state."
+                },
+                "selected": {
+                  "$ref": "#/definitions/SectionSwitchValuesType",
+                  "description": "Enabled value or aliases; the first value is written."
+                },
+                "unselected": {
+                  "$ref": "#/definitions/SectionSwitchValuesType",
+                  "description": "Disabled value or aliases; the first value is written."
+                }
+              },
+              "required": [ "node", "selected", "unselected" ],
+              "additionalProperties": false
+            }
+          },
+          "if": { "properties": { "optional": { "const": true } }, "required": [ "optional" ] },
+          "then": { "required": [ "value" ] },
+          "required": [ "name" ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "SectionSwitchValuesType": {
+      "description": "A stored switch value or non-empty list of aliases, with the first value used when writing.",
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1
+        }
       ]
     },
     "SectionOptionsType": {
+      "anyOf": [
+        { "$ref": "#/definitions/ExpressionType" },
+        { "$ref": "#/definitions/OptionListType" }
+      ]
+    },
+    "OptionListType": {
       "type": "array",
       "items": {
         "type": "object",
+        "required": [ "name", "yml-node", "type" ],
         "properties": {
           "name": {
             "type": "string",
@@ -178,54 +270,130 @@
           },
           "yml-node": {
             "type": "string",
-            "description": "YAML node in the cbuild-run.yml file."
+            "minLength": 1,
+            "description": "YAML node under debugger in the solution file."
           },
           "type": {
-            "enum": [
-              "number",
-              "enum",
-              "string",
-              "file"
-            ],
+            "anyOf": [ { "enum": [ "number", "enum", "string", "file" ] }, { "$ref": "#/definitions/ExpressionType" } ],
             "description": "Type of the option."
           },
+          "path-type": {
+            "anyOf": [ { "enum": [ "absolute", "relative" ] }, { "$ref": "#/definitions/ExpressionType" } ],
+            "default": "relative"
+          },
+          "condition": {
+            "anyOf": [ { "type": "boolean" }, { "$ref": "#/definitions/ExpressionType" } ],
+            "default": true,
+            "description": "Show the option when true. Rules can read entry, siblings, and the stored value in addition to config, device, and processors."
+          },
+          "validation": {
+            "anyOf": [ { "type": "boolean" }, { "$ref": "#/definitions/ExpressionType" } ],
+            "default": true,
+            "description": "Check a visible option on load and after edits. A failed check displays a diagnostic and allows further editing."
+          },
+          "validation-message": {
+            "type": "string",
+            "description": "Diagnostic displayed when validation fails. Supports expression expansion.",
+            "default": "Invalid value."
+          },
+          "format": {
+            "anyOf": [ { "enum": [ "decimal", "hex" ] }, { "$ref": "#/definitions/ExpressionType" } ],
+            "description": "Initial radix for a number, inferred from its default when omitted. Stored values retain their radix until edited in another format."
+          },
           "values": {
-            "type": "array",
-            "items": {
-              "type": [
-                "string",
-                "object"
-              ],
-              "properties": {
-                "name": { "type": "string", "description": "Display name of the value." },
-                "value": { "type": [ "string", "number", "boolean" ], "description": "Actual value to use in the YAML file." },
-                "description": { "type": "string", "description": "Description of the value." }
-              },
-              "required": [ "name" ]
-            },
-            "description": "List of possible values (for enum type)."
+            "anyOf": [
+              { "$ref": "#/definitions/ExpressionType" },
+              { "type": "array", "items": { "$ref": "#/definitions/EnumChoiceType" } }
+            ],
+            "description": "Enum choices as strings, numbers, booleans, or objects with a name or value."
           },
           "range": {
-            "type": "array",
-            "items": {
-              "type": "number"
-            },
-            "description": "Range of valid values in display scale (for number type)."
+            "anyOf": [
+              { "$ref": "#/definitions/ExpressionType" },
+              {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": { "anyOf": [ { "type": "number" }, { "$ref": "#/definitions/ExpressionType" } ] }
+              }
+            ],
+            "description": "Inclusive bounds for number input in display units or for the numeric choices of an enum. Either endpoint may be a JavaScript expression. Symbolic enum choices remain selectable."
           },
           "default": {
             "type": [
               "string",
               "number",
+              "boolean",
               "null"
             ],
-            "description": "Default value for the option (for number types in display scale)."
+            "description": "Initial value. Numeric defaults use display units and may be unsigned 0x hexadecimal literals."
           },
           "scale": {
-            "type": "number",
+            "anyOf": [ { "type": "number", "exclusiveMinimum": 0 }, { "$ref": "#/definitions/ExpressionType" } ],
             "description": "Display scaling of the option (for number type). E.g. 1000 to display a value stored in Hz as kHz."
           }
-        }
+        },
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": { "properties": { "type": { "const": "enum" } } },
+            "then": {
+              "required": [ "values" ],
+              "properties": {
+                "default": { "type": [ "string", "number", "boolean" ] },
+                "format": false,
+                "scale": false
+              }
+            }
+          },
+          {
+            "if": { "properties": { "type": { "enum": [ "number", "enum", "string" ] } } },
+            "then": { "properties": { "path-type": false } }
+          },
+          {
+            "if": { "properties": { "type": { "const": "number" } }, "required": [ "type" ] },
+            "then": {
+              "properties": {
+                "values": false,
+                "default": {
+                  "anyOf": [
+                    { "type": "number" },
+                    { "type": "string", "pattern": "^0[xX][0-9A-Fa-f]+$" },
+                    { "$ref": "#/definitions/ExpressionType" }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": { "properties": { "type": { "enum": [ "string", "file" ] } } },
+            "then": {
+              "properties": {
+                "default": { "type": [ "string", "number", "null" ] },
+                "format": false,
+                "range": false,
+                "scale": false,
+                "values": false
+              }
+            }
+          }
+        ]
       }
+    },
+    "EnumChoiceType": {
+      "type": [
+        "string",
+        "number",
+        "boolean",
+        "object"
+      ],
+      "properties": {
+        "name": { "type": "string", "description": "Display name of the value." },
+        "value": { "type": [ "string", "number", "boolean" ], "description": "Actual value to use in the YAML file." },
+        "description": { "type": "string", "description": "Description of the value." }
+      },
+      "additionalProperties": false,
+      "anyOf": [ { "required": [ "name" ] }, { "required": [ "value" ] } ]
     }
   }
 }
