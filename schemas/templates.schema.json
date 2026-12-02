@@ -26,7 +26,7 @@
       "minProperties": 1,
       "additionalProperties": false
     },
-    "LaunchCommon": {
+    "LaunchProperties": {
       "type": "object",
       "properties": {
         "name":                { "type": "string" },
@@ -46,6 +46,7 @@
         "workspaceFolder":     { "type": "string" },
         "debugClockSpeed":     { "type": "string" },
         "debugPortMode":       { "type": "string" },
+        "preConnectCommands":  { "type": "array", "items": { "type": "string" } },
         "initCommands":        { "type": "array", "items": { "type": "string" } },
         "customResetCommands": { "type": "array", "items": { "type": "string" } },
         "cmsis": {
@@ -64,10 +65,20 @@
             "serverParameters": { "type": "array", "items": { "type": "string" } }
           },
           "required": [ "port" ]
-        }
+        },
+        "windows": { "$ref": "#/definitions/LaunchPlatformOptions" },
+        "linux":   { "$ref": "#/definitions/LaunchPlatformOptions" },
+        "osx":     { "$ref": "#/definitions/LaunchPlatformOptions" }
       },
-      "required": ["name", "type", "request"],
       "additionalProperties": false
+    },
+    "LaunchCommon": {
+      "allOf": [{ "$ref": "#/definitions/LaunchProperties" }],
+      "required": ["name", "type", "request"]
+    },
+    "LaunchPlatformOptions": {
+      "allOf": [{ "$ref": "#/definitions/LaunchProperties" }],
+      "propertyNames": { "not": { "enum": ["windows", "linux", "osx"] } }
     },
     "TasksDescType": {
       "title": "tasks:\nDocumentation: https://mdk-packs.github.io/vscode-cmsis-solution-docs/configuration.html#template-files",
