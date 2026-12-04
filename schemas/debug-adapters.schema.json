@@ -106,6 +106,18 @@
       },
       "additionalProperties": true
     },
+    "BooleanTrueType": {
+      "enum": [ true, "true", "on", "yes", "y" ]
+    },
+    "BooleanFalseType": {
+      "enum": [ false, "false", "off", "no", "n" ]
+    },
+    "BooleanType": {
+      "anyOf": [
+        { "$ref": "#/definitions/BooleanTrueType" },
+        { "$ref": "#/definitions/BooleanFalseType" }
+      ]
+    },
     "ExpressionType": {
       "type": "string",
       "pattern": "^\\$\\{\\{(?!\\s*\\}\\}$)(?:(?!\\$\\{\\{)[\\s\\S])+\\}\\}$",
@@ -130,9 +142,9 @@
           "description": "Description of the section, supporting ${{ expression }} expansion."
         },
         "condition": {
-          "anyOf": [ { "type": "boolean" }, { "$ref": "#/definitions/ExpressionType" } ],
+          "anyOf": [ { "$ref": "#/definitions/BooleanType" }, { "$ref": "#/definitions/ExpressionType" } ],
           "default": true,
-          "description": "Boolean or complete ${{ expression }} controlling availability. Only boolean true makes the section available. Expressions can read config, device, and processors."
+          "description": "Boolean or complete ${{ expression }} controlling availability. Expressions can read config, device, and processors and must evaluate to boolean true to make the section available."
         },
         "condition-message": {
           "type": "string",
@@ -142,15 +154,11 @@
           "$ref": "#/definitions/SectionYamlNodeType"
         },
         "select": {
-          "oneOf": [
-            { "type": "boolean" },
-            { "enum": [ "on", "off" ] },
-            { "$ref": "#/definitions/ExpressionType" }
-          ],
-          "description": "If present, the section can be enabled or disabled, applying to all options. Accepts legacy on/off strings."
+          "anyOf": [ { "$ref": "#/definitions/BooleanType" }, { "$ref": "#/definitions/ExpressionType" } ],
+          "description": "If present, the section can be enabled or disabled, applying to all options."
         },
         "collapsible": {
-          "anyOf": [ { "type": "boolean" }, { "$ref": "#/definitions/ExpressionType" } ],
+          "anyOf": [ { "$ref": "#/definitions/BooleanType" }, { "$ref": "#/definitions/ExpressionType" } ],
           "default": true,
           "description": "Allow content sections to collapse. Unlabeled sections stay expanded."
         },
@@ -204,7 +212,7 @@
               "description": "Entry marker value. An array repeats this entire section for each unique value. Null markers are retained by default. Only arrays in this field create multiple sections."
             },
             "optional": {
-              "anyOf": [ { "type": "boolean" }, { "$ref": "#/definitions/ExpressionType" } ],
+              "anyOf": [ { "$ref": "#/definitions/BooleanType" }, { "$ref": "#/definitions/ExpressionType" } ],
               "default": false,
               "description": "Omit the marker when its value is null or empty."
             },
@@ -230,7 +238,7 @@
               "additionalProperties": false
             }
           },
-          "if": { "properties": { "optional": { "const": true } }, "required": [ "optional" ] },
+          "if": { "properties": { "optional": { "$ref": "#/definitions/BooleanTrueType" } }, "required": [ "optional" ] },
           "then": { "required": [ "value" ] },
           "required": [ "name" ],
           "additionalProperties": false
@@ -282,12 +290,12 @@
             "default": "relative"
           },
           "condition": {
-            "anyOf": [ { "type": "boolean" }, { "$ref": "#/definitions/ExpressionType" } ],
+            "anyOf": [ { "$ref": "#/definitions/BooleanType" }, { "$ref": "#/definitions/ExpressionType" } ],
             "default": true,
             "description": "Show the option when true. Rules can read entry, siblings, and the stored value in addition to config, device, and processors."
           },
           "validation": {
-            "anyOf": [ { "type": "boolean" }, { "$ref": "#/definitions/ExpressionType" } ],
+            "anyOf": [ { "$ref": "#/definitions/BooleanType" }, { "$ref": "#/definitions/ExpressionType" } ],
             "default": true,
             "description": "Check a visible option on load and after edits. A failed check displays a diagnostic and allows further editing."
           },
