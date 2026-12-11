@@ -34,32 +34,76 @@ debug-adapters:
                 description: Use Serial Wire Debug (SWD) interface (2 pins)
             default: swd
       - section: Standard I/O
-        description: Serial input/output via semihosting or RTT channel 0
-        yml-node: stdio
-        select: on
-        pname-options:
-        options:
-          - name: Redirect Mode
-            description: Configure Serial I/O redirect
-            yml-node: mode
-            type: enum
-            default: monitor
-            values:
-              - name: Telnet Server
-                value: server
-                description:  Serial I/O to Telnet server port
-              - name: Debug Console
-                value: console
-                description:  Serial output to console (Debug console in VS Code)
-              - name: Serial Monitor
-                value: monitor
-                description:  Serial I/O via TCP/IP port to VS Code Serial Monitor
-              - name: Text File
-                value: file
-                description:  Serial output to file (default ./out/<solution-name>+<target-type>.<pname>.out)
-              - name: Disabled
-                value: off
-                description:  Serial I/O disabled
+        description: Serial input/output via semihosting or an RTT channel in stdio mode.
+        yml-node:
+          name: stdio
+          kind: sequence
+        select: true
+        options: []
+        subsections:
+          - section: ${{ processors.name }}
+            collapsible: false
+            yml-node:
+              name: pname
+              value: ${{ processors.name }}
+              optional: true
+            options:
+              - name: Redirect Mode
+                description: Configure Serial I/O redirect
+                yml-node: mode
+                type: enum
+                default: monitor
+                values:
+                  - name: Telnet Server
+                    value: server
+                    description:  Serial I/O to Telnet server port
+                  - name: Debug Console
+                    value: console
+                    description:  Serial output to console (Debug console in VS Code)
+                  - name: Serial Monitor
+                    value: monitor
+                    description:  Serial I/O via TCP/IP port to VS Code Serial Monitor
+                  - name: Text File
+                    value: file
+                    description:  Serial output to file (default ./out/<solution-name>+<target-type>.<pname>.out)
+                  - name: Disabled
+                    value: off
+                    description:  Serial I/O disabled
+      - section: Trace
+        condition: ${{ device.trace.serialwire || device.trace.tracebuffer.length > 0 }}
+        yml-node:
+          name: trace
+          kind: sequence
+        options: []
+        subsections:
+          - section: Serial Wire
+            condition: ${{ device.trace.serialwire && config.protocol === "swd" }}
+            condition-message: Serial Wire trace requires device support.
+            yml-node:
+              name: swo-uart
+              select:
+                node: mode
+                selected: [file, server]
+                unselected: "off"
+            usage: addable
+            select: true
+            options:
+              - name: Input Clock (kHz)
+                yml-node: input-clock
+                type: number
+                scale: 1000
+                default: ${{ config.clock / 1000 }}
+          - section: ${{ device.trace.tracebuffer.name || "Trace Buffer" }}
+            yml-node:
+              name: trace-buffer
+              value: ${{ device.trace.tracebuffer.name }}
+              select:
+                node: mode
+                selected: [file, server]
+                unselected: "off"
+            usage: addable
+            select: true
+            options: []
 
   - name: "ULINKplus@pyOCD"
     alias-name: ["ULINKplus"]                              # alternative names that map to this debug adapter
@@ -96,32 +140,76 @@ debug-adapters:
                 description: Use Serial Wire Debug (SWD) interface (2 pins)
             default: swd
       - section: Standard I/O
-        description: Serial input/output via semihosting or RTT channel 0
-        yml-node: stdio
-        select: on
-        pname-options:
-        options:
-          - name: Redirect Mode
-            description: Configure Serial I/O redirect
-            yml-node: mode
-            type: enum
-            default: monitor
-            values:
-              - name: Telnet Server
-                value: server
-                description:  Serial I/O to Telnet server port
-              - name: Debug Console
-                value: console
-                description:  Serial output to console (Debug console in VS Code)
-              - name: Serial Monitor
-                value: monitor
-                description:  Serial I/O via TCP/IP port to VS Code Serial Monitor
-              - name: Text File
-                value: file
-                description:  Serial output to file (default ./out/<solution-name>+<target-type>.<pname>.out)
-              - name: Disabled
-                value: off
-                description:  Serial I/O disabled
+        description: Serial input/output via semihosting or an RTT channel in stdio mode.
+        yml-node:
+          name: stdio
+          kind: sequence
+        select: true
+        options: []
+        subsections:
+          - section: ${{ processors.name }}
+            collapsible: false
+            yml-node:
+              name: pname
+              value: ${{ processors.name }}
+              optional: true
+            options:
+              - name: Redirect Mode
+                description: Configure Serial I/O redirect
+                yml-node: mode
+                type: enum
+                default: monitor
+                values:
+                  - name: Telnet Server
+                    value: server
+                    description:  Serial I/O to Telnet server port
+                  - name: Debug Console
+                    value: console
+                    description:  Serial output to console (Debug console in VS Code)
+                  - name: Serial Monitor
+                    value: monitor
+                    description:  Serial I/O via TCP/IP port to VS Code Serial Monitor
+                  - name: Text File
+                    value: file
+                    description:  Serial output to file (default ./out/<solution-name>+<target-type>.<pname>.out)
+                  - name: Disabled
+                    value: off
+                    description:  Serial I/O disabled
+      - section: Trace
+        condition: ${{ device.trace.serialwire || device.trace.tracebuffer.length > 0 }}
+        yml-node:
+          name: trace
+          kind: sequence
+        options: []
+        subsections:
+          - section: Serial Wire
+            condition: ${{ device.trace.serialwire && config.protocol === "swd" }}
+            condition-message: Serial Wire trace requires device support.
+            yml-node:
+              name: swo-uart
+              select:
+                node: mode
+                selected: [file, server]
+                unselected: "off"
+            usage: addable
+            select: true
+            options:
+              - name: Input Clock (kHz)
+                yml-node: input-clock
+                type: number
+                scale: 1000
+                default: ${{ config.clock / 1000 }}
+          - section: ${{ device.trace.tracebuffer.name || "Trace Buffer" }}
+            yml-node:
+              name: trace-buffer
+              value: ${{ device.trace.tracebuffer.name }}
+              select:
+                node: mode
+                selected: [file, server]
+                unselected: "off"
+            usage: addable
+            select: true
+            options: []
 
 
   - name: "MCU-Link@pyOCD"
@@ -159,32 +247,76 @@ debug-adapters:
                 description: Use Serial Wire Debug (SWD) interface (2 pins)
             default: swd
       - section: Standard I/O
-        description: Serial input/output via semihosting or RTT channel 0
-        yml-node: stdio
-        select: on
-        pname-options:
-        options:
-          - name: Redirect Mode
-            description: Configure Serial I/O redirect
-            yml-node: mode
-            type: enum
-            default: monitor
-            values:
-              - name: Telnet Server
-                value: server
-                description:  Serial I/O to Telnet server port
-              - name: Debug Console
-                value: console
-                description:  Serial output to console (Debug console in VS Code)
-              - name: Serial Monitor
-                value: monitor
-                description:  Serial I/O via TCP/IP port to VS Code Serial Monitor
-              - name: Text File
-                value: file
-                description:  Serial output to file (default ./out/<solution-name>+<target-type>.<pname>.out)
-              - name: Disabled
-                value: off
-                description:  Serial I/O disabled
+        description: Serial input/output via semihosting or an RTT channel in stdio mode.
+        yml-node:
+          name: stdio
+          kind: sequence
+        select: true
+        options: []
+        subsections:
+          - section: ${{ processors.name }}
+            collapsible: false
+            yml-node:
+              name: pname
+              value: ${{ processors.name }}
+              optional: true
+            options:
+              - name: Redirect Mode
+                description: Configure Serial I/O redirect
+                yml-node: mode
+                type: enum
+                default: monitor
+                values:
+                  - name: Telnet Server
+                    value: server
+                    description:  Serial I/O to Telnet server port
+                  - name: Debug Console
+                    value: console
+                    description:  Serial output to console (Debug console in VS Code)
+                  - name: Serial Monitor
+                    value: monitor
+                    description:  Serial I/O via TCP/IP port to VS Code Serial Monitor
+                  - name: Text File
+                    value: file
+                    description:  Serial output to file (default ./out/<solution-name>+<target-type>.<pname>.out)
+                  - name: Disabled
+                    value: off
+                    description:  Serial I/O disabled
+      - section: Trace
+        condition: ${{ device.trace.serialwire || device.trace.tracebuffer.length > 0 }}
+        yml-node:
+          name: trace
+          kind: sequence
+        options: []
+        subsections:
+          - section: Serial Wire
+            condition: ${{ device.trace.serialwire && config.protocol === "swd" }}
+            condition-message: Serial Wire trace requires device support.
+            yml-node:
+              name: swo-uart
+              select:
+                node: mode
+                selected: [file, server]
+                unselected: "off"
+            usage: addable
+            select: true
+            options:
+              - name: Input Clock (kHz)
+                yml-node: input-clock
+                type: number
+                scale: 1000
+                default: ${{ config.clock / 1000 }}
+          - section: ${{ device.trace.tracebuffer.name || "Trace Buffer" }}
+            yml-node:
+              name: trace-buffer
+              value: ${{ device.trace.tracebuffer.name }}
+              select:
+                node: mode
+                selected: [file, server]
+                unselected: "off"
+            usage: addable
+            select: true
+            options: []
 
 
   - name: "Nu-Link@pyOCD"
@@ -222,32 +354,76 @@ debug-adapters:
                 description: Use Serial Wire Debug (SWD) interface (2 pins)
             default: swd
       - section: Standard I/O
-        description: Serial input/output via semihosting or RTT channel 0
-        yml-node: stdio
-        select: on
-        pname-options:
-        options:
-          - name: Redirect Mode
-            description: Configure Serial I/O redirect
-            yml-node: mode
-            type: enum
-            default: monitor
-            values:
-              - name: Telnet Server
-                value: server
-                description:  Serial I/O to Telnet server port
-              - name: Debug Console
-                value: console
-                description:  Serial output to console (Debug console in VS Code)
-              - name: Serial Monitor
-                value: monitor
-                description:  Serial I/O via TCP/IP port to VS Code Serial Monitor
-              - name: Text File
-                value: file
-                description:  Serial output to file (default ./out/<solution-name>+<target-type>.<pname>.out)
-              - name: Disabled
-                value: off
-                description:  Serial I/O disabled
+        description: Serial input/output via semihosting or an RTT channel in stdio mode.
+        yml-node:
+          name: stdio
+          kind: sequence
+        select: true
+        options: []
+        subsections:
+          - section: ${{ processors.name }}
+            collapsible: false
+            yml-node:
+              name: pname
+              value: ${{ processors.name }}
+              optional: true
+            options:
+              - name: Redirect Mode
+                description: Configure Serial I/O redirect
+                yml-node: mode
+                type: enum
+                default: monitor
+                values:
+                  - name: Telnet Server
+                    value: server
+                    description:  Serial I/O to Telnet server port
+                  - name: Debug Console
+                    value: console
+                    description:  Serial output to console (Debug console in VS Code)
+                  - name: Serial Monitor
+                    value: monitor
+                    description:  Serial I/O via TCP/IP port to VS Code Serial Monitor
+                  - name: Text File
+                    value: file
+                    description:  Serial output to file (default ./out/<solution-name>+<target-type>.<pname>.out)
+                  - name: Disabled
+                    value: off
+                    description:  Serial I/O disabled
+      - section: Trace
+        condition: ${{ device.trace.serialwire || device.trace.tracebuffer.length > 0 }}
+        yml-node:
+          name: trace
+          kind: sequence
+        options: []
+        subsections:
+          - section: Serial Wire
+            condition: ${{ device.trace.serialwire && config.protocol === "swd" }}
+            condition-message: Serial Wire trace requires device support.
+            yml-node:
+              name: swo-uart
+              select:
+                node: mode
+                selected: [file, server]
+                unselected: "off"
+            usage: addable
+            select: true
+            options:
+              - name: Input Clock (kHz)
+                yml-node: input-clock
+                type: number
+                scale: 1000
+                default: ${{ config.clock / 1000 }}
+          - section: ${{ device.trace.tracebuffer.name || "Trace Buffer" }}
+            yml-node:
+              name: trace-buffer
+              value: ${{ device.trace.tracebuffer.name }}
+              select:
+                node: mode
+                selected: [file, server]
+                unselected: "off"
+            usage: addable
+            select: true
+            options: []
 
   - name: "PICkit@pyOCD"
     alias-name: ["PICkit Basic"]                           # alternative names that map to this debug adapter
@@ -284,32 +460,76 @@ debug-adapters:
                 description: Use Serial Wire Debug (SWD) interface (2 pins)
             default: swd
       - section: Standard I/O
-        description: Serial input/output via semihosting or RTT channel 0
-        yml-node: stdio
-        select: on
-        pname-options:
-        options:
-          - name: Redirect Mode
-            description: Configure Serial I/O redirect
-            yml-node: mode
-            type: enum
-            default: monitor
-            values:
-              - name: Telnet Server
-                value: server
-                description:  Serial I/O to Telnet server port
-              - name: Debug Console
-                value: console
-                description:  Serial output to console (Debug console in VS Code)
-              - name: Serial Monitor
-                value: monitor
-                description:  Serial I/O via TCP/IP port to VS Code Serial Monitor
-              - name: Text File
-                value: file
-                description:  Serial output to file (default ./out/<solution-name>+<target-type>.<pname>.out)
-              - name: Disabled
-                value: off
-                description:  Serial I/O disabled
+        description: Serial input/output via semihosting or an RTT channel in stdio mode.
+        yml-node:
+          name: stdio
+          kind: sequence
+        select: true
+        options: []
+        subsections:
+          - section: ${{ processors.name }}
+            collapsible: false
+            yml-node:
+              name: pname
+              value: ${{ processors.name }}
+              optional: true
+            options:
+              - name: Redirect Mode
+                description: Configure Serial I/O redirect
+                yml-node: mode
+                type: enum
+                default: monitor
+                values:
+                  - name: Telnet Server
+                    value: server
+                    description:  Serial I/O to Telnet server port
+                  - name: Debug Console
+                    value: console
+                    description:  Serial output to console (Debug console in VS Code)
+                  - name: Serial Monitor
+                    value: monitor
+                    description:  Serial I/O via TCP/IP port to VS Code Serial Monitor
+                  - name: Text File
+                    value: file
+                    description:  Serial output to file (default ./out/<solution-name>+<target-type>.<pname>.out)
+                  - name: Disabled
+                    value: off
+                    description:  Serial I/O disabled
+      - section: Trace
+        condition: ${{ device.trace.serialwire || device.trace.tracebuffer.length > 0 }}
+        yml-node:
+          name: trace
+          kind: sequence
+        options: []
+        subsections:
+          - section: Serial Wire
+            condition: ${{ device.trace.serialwire && config.protocol === "swd" }}
+            condition-message: Serial Wire trace requires device support.
+            yml-node:
+              name: swo-uart
+              select:
+                node: mode
+                selected: [file, server]
+                unselected: "off"
+            usage: addable
+            select: true
+            options:
+              - name: Input Clock (kHz)
+                yml-node: input-clock
+                type: number
+                scale: 1000
+                default: ${{ config.clock / 1000 }}
+          - section: ${{ device.trace.tracebuffer.name || "Trace Buffer" }}
+            yml-node:
+              name: trace-buffer
+              value: ${{ device.trace.tracebuffer.name }}
+              select:
+                node: mode
+                selected: [file, server]
+                unselected: "off"
+            usage: addable
+            select: true
+            options: []
 
   - name: "KitProg3@pyOCD"
     alias-name: ["KitProg3"]                               # alternative names that map to this debug adapter
@@ -346,32 +566,76 @@ debug-adapters:
                 description: Use Serial Wire Debug (SWD) interface (2 pins)
             default: swd
       - section: Standard I/O
-        description: Serial input/output via semihosting or RTT channel 0
-        yml-node: stdio
-        select: on
-        pname-options:
-        options:
-          - name: Redirect Mode
-            description: Configure Serial I/O redirect
-            yml-node: mode
-            type: enum
-            default: monitor
-            values:
-              - name: Telnet Server
-                value: server
-                description:  Serial I/O to Telnet server port
-              - name: Debug Console
-                value: console
-                description:  Serial output to console (Debug console in VS Code)
-              - name: Serial Monitor
-                value: monitor
-                description:  Serial I/O via TCP/IP port to VS Code Serial Monitor
-              - name: Text File
-                value: file
-                description:  Serial output to file (default ./out/<solution-name>+<target-type>.<pname>.out)
-              - name: Disabled
-                value: off
-                description:  Serial I/O disabled
+        description: Serial input/output via semihosting or an RTT channel in stdio mode.
+        yml-node:
+          name: stdio
+          kind: sequence
+        select: true
+        options: []
+        subsections:
+          - section: ${{ processors.name }}
+            collapsible: false
+            yml-node:
+              name: pname
+              value: ${{ processors.name }}
+              optional: true
+            options:
+              - name: Redirect Mode
+                description: Configure Serial I/O redirect
+                yml-node: mode
+                type: enum
+                default: monitor
+                values:
+                  - name: Telnet Server
+                    value: server
+                    description:  Serial I/O to Telnet server port
+                  - name: Debug Console
+                    value: console
+                    description:  Serial output to console (Debug console in VS Code)
+                  - name: Serial Monitor
+                    value: monitor
+                    description:  Serial I/O via TCP/IP port to VS Code Serial Monitor
+                  - name: Text File
+                    value: file
+                    description:  Serial output to file (default ./out/<solution-name>+<target-type>.<pname>.out)
+                  - name: Disabled
+                    value: off
+                    description:  Serial I/O disabled
+      - section: Trace
+        condition: ${{ device.trace.serialwire || device.trace.tracebuffer.length > 0 }}
+        yml-node:
+          name: trace
+          kind: sequence
+        options: []
+        subsections:
+          - section: Serial Wire
+            condition: ${{ device.trace.serialwire && config.protocol === "swd" }}
+            condition-message: Serial Wire trace requires device support.
+            yml-node:
+              name: swo-uart
+              select:
+                node: mode
+                selected: [file, server]
+                unselected: "off"
+            usage: addable
+            select: true
+            options:
+              - name: Input Clock (kHz)
+                yml-node: input-clock
+                type: number
+                scale: 1000
+                default: ${{ config.clock / 1000 }}
+          - section: ${{ device.trace.tracebuffer.name || "Trace Buffer" }}
+            yml-node:
+              name: trace-buffer
+              value: ${{ device.trace.tracebuffer.name }}
+              select:
+                node: mode
+                selected: [file, server]
+                unselected: "off"
+            usage: addable
+            select: true
+            options: []
 
   - name: "RPiDebugProbe@pyOCD"
     alias-name: ["RaspberryPiDebugProbe", "RPiDebugProbe"] # alternative names that map to this debug adapter
@@ -405,32 +669,76 @@ debug-adapters:
                 description: Use Serial Wire Debug (SWD) interface (2 pins)
             default: swd
       - section: Standard I/O
-        description: Serial input/output via semihosting or RTT channel 0
-        yml-node: stdio
-        select: on
-        pname-options:
-        options:
-          - name: Redirect Mode
-            description: Configure Serial I/O redirect
-            yml-node: mode
-            type: enum
-            default: monitor
-            values:
-              - name: Telnet Server
-                value: server
-                description:  Serial I/O to Telnet server port
-              - name: Debug Console
-                value: console
-                description:  Serial output to console (Debug console in VS Code)
-              - name: Serial Monitor
-                value: monitor
-                description:  Serial I/O via TCP/IP port to VS Code Serial Monitor
-              - name: Text File
-                value: file
-                description:  Serial output to file (default ./out/<solution-name>+<target-type>.<pname>.out)
-              - name: Disabled
-                value: off
-                description:  Serial I/O disabled
+        description: Serial input/output via semihosting or an RTT channel in stdio mode.
+        yml-node:
+          name: stdio
+          kind: sequence
+        select: true
+        options: []
+        subsections:
+          - section: ${{ processors.name }}
+            collapsible: false
+            yml-node:
+              name: pname
+              value: ${{ processors.name }}
+              optional: true
+            options:
+              - name: Redirect Mode
+                description: Configure Serial I/O redirect
+                yml-node: mode
+                type: enum
+                default: monitor
+                values:
+                  - name: Telnet Server
+                    value: server
+                    description:  Serial I/O to Telnet server port
+                  - name: Debug Console
+                    value: console
+                    description:  Serial output to console (Debug console in VS Code)
+                  - name: Serial Monitor
+                    value: monitor
+                    description:  Serial I/O via TCP/IP port to VS Code Serial Monitor
+                  - name: Text File
+                    value: file
+                    description:  Serial output to file (default ./out/<solution-name>+<target-type>.<pname>.out)
+                  - name: Disabled
+                    value: off
+                    description:  Serial I/O disabled
+      - section: Trace
+        condition: ${{ device.trace.serialwire || device.trace.tracebuffer.length > 0 }}
+        yml-node:
+          name: trace
+          kind: sequence
+        options: []
+        subsections:
+          - section: Serial Wire
+            condition: ${{ device.trace.serialwire && config.protocol === "swd" }}
+            condition-message: Serial Wire trace requires device support.
+            yml-node:
+              name: swo-uart
+              select:
+                node: mode
+                selected: [file, server]
+                unselected: "off"
+            usage: addable
+            select: true
+            options:
+              - name: Input Clock (kHz)
+                yml-node: input-clock
+                type: number
+                scale: 1000
+                default: ${{ config.clock / 1000 }}
+          - section: ${{ device.trace.tracebuffer.name || "Trace Buffer" }}
+            yml-node:
+              name: trace-buffer
+              value: ${{ device.trace.tracebuffer.name }}
+              select:
+                node: mode
+                selected: [file, server]
+                unselected: "off"
+            usage: addable
+            select: true
+            options: []
 
   - name: "ST-Link@pyOCD"
     alias-name: ["ST-LINK"]                                # alternative names that map to this debug adapter
@@ -467,32 +775,76 @@ debug-adapters:
                 description: Use Serial Wire Debug (SWD) interface (2 pins)
             default: swd
       - section: Standard I/O
-        description: Serial input/output via semihosting or RTT channel 0
-        yml-node: stdio
-        select: on
-        pname-options:
-        options:
-          - name: Redirect Mode
-            description: Configure Serial I/O redirect
-            yml-node: mode
-            type: enum
-            default: monitor
-            values:
-              - name: Telnet Server
-                value: server
-                description:  Serial I/O to Telnet server port
-              - name: Debug Console
-                value: console
-                description:  Serial output to console (Debug console in VS Code)
-              - name: Serial Monitor
-                value: monitor
-                description:  Serial I/O via TCP/IP port to VS Code Serial Monitor
-              - name: Text File
-                value: file
-                description:  Serial output to file (default ./out/<solution-name>+<target-type>.<pname>.out)
-              - name: Disabled
-                value: off
-                description:  Serial I/O disabled
+        description: Serial input/output via semihosting or an RTT channel in stdio mode.
+        yml-node:
+          name: stdio
+          kind: sequence
+        select: true
+        options: []
+        subsections:
+          - section: ${{ processors.name }}
+            collapsible: false
+            yml-node:
+              name: pname
+              value: ${{ processors.name }}
+              optional: true
+            options:
+              - name: Redirect Mode
+                description: Configure Serial I/O redirect
+                yml-node: mode
+                type: enum
+                default: monitor
+                values:
+                  - name: Telnet Server
+                    value: server
+                    description:  Serial I/O to Telnet server port
+                  - name: Debug Console
+                    value: console
+                    description:  Serial output to console (Debug console in VS Code)
+                  - name: Serial Monitor
+                    value: monitor
+                    description:  Serial I/O via TCP/IP port to VS Code Serial Monitor
+                  - name: Text File
+                    value: file
+                    description:  Serial output to file (default ./out/<solution-name>+<target-type>.<pname>.out)
+                  - name: Disabled
+                    value: off
+                    description:  Serial I/O disabled
+      - section: Trace
+        condition: ${{ device.trace.serialwire || device.trace.tracebuffer.length > 0 }}
+        yml-node:
+          name: trace
+          kind: sequence
+        options: []
+        subsections:
+          - section: Serial Wire
+            condition: ${{ device.trace.serialwire && config.protocol === "swd" }}
+            condition-message: Serial Wire trace requires device support.
+            yml-node:
+              name: swo-uart
+              select:
+                node: mode
+                selected: [file, server]
+                unselected: "off"
+            usage: addable
+            select: true
+            options:
+              - name: Input Clock (kHz)
+                yml-node: input-clock
+                type: number
+                scale: 1000
+                default: ${{ config.clock / 1000 }}
+          - section: ${{ device.trace.tracebuffer.name || "Trace Buffer" }}
+            yml-node:
+              name: trace-buffer
+              value: ${{ device.trace.tracebuffer.name }}
+              select:
+                node: mode
+                selected: [file, server]
+                unselected: "off"
+            usage: addable
+            select: true
+            options: []
 
   - name: "J-Link Server"
     alias-name: ["J-Link", "JLink Server"]                 # alternative names that map to this debug adapter
@@ -531,29 +883,73 @@ debug-adapters:
                 description: Use Serial Wire Debug (SWD) interface (2 pins)
             default: swd
       - section: Standard I/O
-        description: Serial input/output via semihosting or RTT channel 0
-        yml-node: stdio
-        select: on
-        pname-options:
-        options:
-          - name: Redirect Mode
-            description: Configure Serial I/O redirect
-            yml-node: mode
-            type: enum
-            default: monitor
-            values:
-              - name: Telnet Server
-                value: server
-                description:  Serial I/O to Telnet server port
-              - name: Debug Console
-                value: console
-                description:  Serial output to console (Debug console in VS Code)
-              - name: Serial Monitor
-                value: monitor
-                description:  Serial I/O via TCP/IP port to VS Code Serial Monitor
-              - name: Disabled
-                value: off
-                description:  Serial I/O disabled
+        description: Serial input/output via semihosting or an RTT channel in stdio mode.
+        yml-node:
+          name: stdio
+          kind: sequence
+        select: true
+        options: []
+        subsections:
+          - section: ${{ processors.name }}
+            collapsible: false
+            yml-node:
+              name: pname
+              value: ${{ processors.name }}
+              optional: true
+            options:
+              - name: Redirect Mode
+                description: Configure Serial I/O redirect
+                yml-node: mode
+                type: enum
+                default: monitor
+                values:
+                  - name: Telnet Server
+                    value: server
+                    description:  Serial I/O to Telnet server port
+                  - name: Debug Console
+                    value: console
+                    description:  Serial output to console (Debug console in VS Code)
+                  - name: Serial Monitor
+                    value: monitor
+                    description:  Serial I/O via TCP/IP port to VS Code Serial Monitor
+                  - name: Disabled
+                    value: off
+                    description:  Serial I/O disabled
+      - section: Trace
+        condition: ${{ device.trace.serialwire || device.trace.tracebuffer.length > 0 }}
+        yml-node:
+          name: trace
+          kind: sequence
+        options: []
+        subsections:
+          - section: Serial Wire
+            condition: ${{ device.trace.serialwire && config.protocol === "swd" }}
+            condition-message: Serial Wire trace requires device support.
+            yml-node:
+              name: swo-uart
+              select:
+                node: mode
+                selected: [file, server]
+                unselected: "off"
+            usage: addable
+            select: true
+            options:
+              - name: Input Clock (kHz)
+                yml-node: input-clock
+                type: number
+                scale: 1000
+                default: ${{ config.clock / 1000 }}
+          - section: ${{ device.trace.tracebuffer.name || "Trace Buffer" }}
+            yml-node:
+              name: trace-buffer
+              value: ${{ device.trace.tracebuffer.name }}
+              select:
+                node: mode
+                selected: [file, server]
+                unselected: "off"
+            usage: addable
+            select: true
+            options: []
 
   - name: "CMSIS-DAP@Arm-Debugger"
     alias-name: ["CMSIS-DAP@armdbg"]
