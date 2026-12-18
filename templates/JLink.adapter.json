@@ -51,11 +51,16 @@
             "cwd": "<%= data.cwd %>",
             "program": "<%= data.program %>",
             "gdb": "arm-none-eabi-gdb",
+            "gdbArguments": [ "-q" ],
             "auxiliaryGdb": true,
             "preLaunchTask": "CMSIS Load",
+            "preConnectCommands": [
+                "-gdb-show version"
+            ],
             "windows": {
                 "preConnectCommands": [
-                    "-gdb-set environment PATH=${env:Path}"
+                    "-gdb-set environment PATH=${env:Path}",
+                    "-gdb-show version"
                 ]
             },
             "initCommands": [
@@ -113,10 +118,15 @@
             "cwd": "<%= data.cwd %>",
             "program": "<%= data.program %>",
             "gdb": "arm-none-eabi-gdb",
+            "gdbArguments": [ "-q" ],
             "auxiliaryGdb": true,
+            "preConnectCommands": [
+                "-gdb-show version"
+            ],
             "windows": {
                 "preConnectCommands": [
-                    "-gdb-set environment PATH=${env:Path}"
+                    "-gdb-set environment PATH=${env:Path}",
+                    "-gdb-show version"
                 ]
             },
             "initCommands": [
@@ -149,11 +159,16 @@
             "cwd": "<%= data.cwd %>",
             "program": "<%= data.programs[pname]?.[0].file ?? '' %>",
             "gdb": "arm-none-eabi-gdb",
+            "gdbArguments": [ "-q" ],
             "auxiliaryGdb": true,
             "preLaunchTask": "CMSIS Load",
+            "preConnectCommands": [
+                "-gdb-show version"
+            ],
             "windows": {
                 "preConnectCommands": [
-                    "-gdb-set environment PATH=${env:Path}"
+                    "-gdb-set environment PATH=${env:Path}",
+                    "-gdb-show version"
                 ]
             },
             "initCommands": [
@@ -211,10 +226,15 @@
             "cwd": "<%= data.cwd %>",
             "program": "<%= data.programs[pname]?.[0]?.file ?? '' %>",
             "gdb": "arm-none-eabi-gdb",
+            "gdbArguments": [ "-q" ],
             "auxiliaryGdb": true,
+            "preConnectCommands": [
+                "-gdb-show version"
+            ],
             "windows": {
                 "preConnectCommands": [
-                    "-gdb-set environment PATH=${env:Path}"
+                    "-gdb-set environment PATH=${env:Path}",
+                    "-gdb-show version"
                 ]
             },
             "initCommands": [
@@ -247,10 +267,15 @@
             "cwd": "<%= data.cwd %>",
             "program": "<%= data.programs[pname]?.[0]?.file ?? '' %>",
             "gdb": "arm-none-eabi-gdb",
+            "gdbArguments": [ "-q" ],
             "auxiliaryGdb": true,
+            "preConnectCommands": [
+                "-gdb-show version"
+            ],
             "windows": {
                 "preConnectCommands": [
-                    "-gdb-set environment PATH=${env:Path}"
+                    "-gdb-set environment PATH=${env:Path}",
+                    "-gdb-show version"
                 ]
             },
             "initCommands": [
