@@ -246,12 +246,12 @@
       ]
     },
     "SectionSwitchValuesType": {
-      "description": "A stored switch value or non-empty list of aliases, with the first value used when writing.",
+      "description": "A scalar switch value or non-empty list of scalar aliases, with the first value used when writing.",
       "oneOf": [
-        { "type": "string" },
+        { "type": [ "string", "number", "boolean" ] },
         {
           "type": "array",
-          "items": { "type": "string" },
+          "items": { "type": [ "string", "number", "boolean" ] },
           "minItems": 1
         }
       ]
